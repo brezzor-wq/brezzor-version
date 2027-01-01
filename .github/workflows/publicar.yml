@@ -1,0 +1,26 @@
+# Publica los instaladores de la rama «publicar-X.Y.Z» y después borra esa rama.
+name: Publicar instaladores
+on:
+  push:
+    branches: ['publicar-*']
+permissions:
+  contents: write
+jobs:
+  publicar:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RAMA: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -eu
+          version=${RAMA#publicar-}
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          cd instaladores
+          sha256sum -c sumas.txt
+          gh release create "$version" --target juego --title "Brezzor Streamvideo $version" \
+            --notes-file notas.md BrezzorStreamvideo-"$version"-*
+          gh api -X DELETE "repos/$GH_REPO/git/refs/heads/$RAMA"
